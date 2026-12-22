@@ -33,6 +33,7 @@ public final class ValType {
     public static ValType NoneRef = new ValType(ID.NoneRef);
     public static ValType NoFuncRef = new ValType(ID.NoFuncRef);
     public static ValType NoExternRef = new ValType(ID.NoExternRef);
+    public static ValType NoExnRef = new ValType(ID.NoExnRef);
 
     public static ValType RefBot = new ValType(ValType.ID.Ref, ValType.TypeIdxCode.BOT.code());
 
@@ -93,6 +94,9 @@ public final class ValType {
             opcode = ID.RefNull;
         } else if (opcode == ID.NoFuncRef) {
             typeIdx = TypeIdxCode.NOFUNC.code();
+            opcode = ID.RefNull;
+        } else if (opcode == ID.NoExnRef) {
+            typeIdx = TypeIdxCode.NOEXN.code();
             opcode = ID.RefNull;
         } else if ((opcode == ID.RefNull || opcode == ID.Ref) && typeIdx >= 0) {
             assert resolvedFunctionTypeId >= 0;
@@ -224,6 +228,7 @@ public final class ValType {
             case ID.NoneRef:
             case ID.NoExternRef:
             case ID.NoFuncRef:
+            case ID.NoExnRef:
                 return true;
             default:
                 return false;
@@ -237,6 +242,7 @@ public final class ValType {
     // https://webassembly.github.io/gc/core/binary/types.html#heap-types
     public static boolean isAbsHeapType(int opcode) {
         return (opcode == ID.NoFuncRef
+                || opcode == ID.NoExnRef
                 || opcode == ID.NoExternRef
                 || opcode == ID.NoneRef
                 || opcode == ID.FuncRef
@@ -266,6 +272,7 @@ public final class ValType {
             case ID.NoneRef:
             case ID.NoExternRef:
             case ID.NoFuncRef:
+            case ID.NoExnRef:
             case ID.V128:
             case ID.I32:
             case ID.I64:
@@ -325,6 +332,9 @@ public final class ValType {
         // noextern <: extern
         if (ht1 == TypeIdxCode.NOEXTERN.code()) {
             return ht2 == TypeIdxCode.EXTERN.code();
+        }
+        if (ht1 == TypeIdxCode.NOEXN.code()) {
+            return ht2 == TypeIdxCode.EXN.code();
         }
 
         // i31 <: eq <: any
@@ -535,6 +545,7 @@ public final class ValType {
 
     public enum TypeIdxCode {
         // heap type
+        NOEXN(-12),
         NOFUNC(-13), // 0x73
         NOEXTERN(-14), // 0x72
         NONE(-15), // 0x71
@@ -581,6 +592,7 @@ public final class ValType {
         public static final int NoneRef = 0x71;
         public static final int NoExternRef = 0x72;
         public static final int NoFuncRef = 0x73;
+        public static final int NoExnRef = 0x74;
         public static final int V128 = 0x7B;
         public static final int F64 = 0x7C;
         public static final int F32 = 0x7D;
@@ -626,6 +638,7 @@ public final class ValType {
                     || opcode == NoneRef
                     || opcode == NoExternRef
                     || opcode == NoFuncRef
+                    || opcode == NoExnRef
                     || opcode == V128
                     || opcode == F64
                     || opcode == F32

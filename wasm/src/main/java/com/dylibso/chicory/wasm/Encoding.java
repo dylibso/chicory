@@ -1,6 +1,7 @@
 package com.dylibso.chicory.wasm;
 
 import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 
 public final class Encoding {
@@ -124,15 +125,18 @@ public final class Encoding {
         var length = (int) readVarUInt32(buffer);
         byte[] bytes = new byte[length];
         readBytes(buffer, bytes);
-        var name = new String(bytes, StandardCharsets.UTF_8);
-        if (checkMalformed && !isValidIdentifier(name)) {
-            throw new MalformedException("malformed UTF-8 encoding");
+        if (checkMalformed) {
+            return decodeName(bytes);
         }
-        return name;
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    private static boolean isValidIdentifier(String string) {
-        return string.chars().allMatch(ch -> ch < 0x80 || Character.isUnicodeIdentifierPart(ch));
+    private static String decodeName(byte[] bytes) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            throw new MalformedException("malformed UTF-8 encoding");
+        }
     }
 
     /**
