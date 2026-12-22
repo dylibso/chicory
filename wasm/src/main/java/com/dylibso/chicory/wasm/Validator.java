@@ -497,6 +497,7 @@ final class Validator {
             case -14: // NOEXTERN
                 return ValType.TypeIdxCode.EXTERN.code();
             case -23: // EXN
+            case -12:
                 return ValType.TypeIdxCode.EXN.code();
             default:
                 return heapTypeIdx;
@@ -1008,13 +1009,13 @@ final class Validator {
                                                                 getTagType(currentCatch.tag())
                                                                         .typeIdx());
                                         pushVals(tagType.params());
-                                        pushVal(ValType.ExnRef);
+                                        pushVal(ValType.ExnRef.withNullability(false));
                                         break;
                                     }
                                 case CATCH_ALL:
                                     break;
                                 case CATCH_ALL_REF:
-                                    pushVal(ValType.ExnRef);
+                                    pushVal(ValType.ExnRef.withNullability(false));
                                     break;
                             }
                             popCtrl();
@@ -2762,10 +2763,7 @@ final class Validator {
                 case ANY_CONVERT_EXTERN:
                     {
                         var rt = popRef();
-                        boolean nullable =
-                                rt.equals(ValType.BOT)
-                                        || rt.equals(ValType.RefBot)
-                                        || rt.isNullable();
+                        boolean nullable = rt.isNullable();
                         pushVal(
                                 valType(
                                         nullable ? ValType.ID.RefNull : ValType.ID.Ref,
@@ -2775,10 +2773,7 @@ final class Validator {
                 case EXTERN_CONVERT_ANY:
                     {
                         var rt = popRef();
-                        boolean nullable =
-                                rt.equals(ValType.BOT)
-                                        || rt.equals(ValType.RefBot)
-                                        || rt.isNullable();
+                        boolean nullable = rt.isNullable();
                         pushVal(
                                 valType(
                                         nullable ? ValType.ID.RefNull : ValType.ID.Ref,

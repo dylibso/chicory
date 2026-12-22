@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -18,6 +19,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -233,5 +235,46 @@ public class ParserTest {
         try (InputStream is = CorpusResources.getResource("compiled/issue_906.wat.wasm")) {
             Parser.parse(is);
         }
+    }
+
+    @Test
+    public void shouldReadUtf8Names() {
+        var valid = ByteBuffer.wrap(new byte[] {4, '!', (byte) 0xef, (byte) 0x98, (byte) 0x9a});
+        assertEquals("!\uF61A", Encoding.readName(valid));
+        assertThrows(
+                MalformedException.class,
+                () -> Encoding.readName(ByteBuffer.wrap(new byte[] {1, (byte) 0xff})));
+    }
+
+    @Test
+    public void shouldParseNoExnRef() {
+        Parser.parse(bytes("0061736d0100000001050160000174"));
+    }
+
+    @Test
+    public void shouldParseUnreachableConversions() {
+        Parser.parse(
+                bytes(
+                        "0061736d01000000010b02600001646f600001646e0304030001010a1503050000fb1b0b050000fb1a0b070000fb1bfb1a0b"));
+    }
+
+    @Test
+    public void shouldParseNonNullableCaughtExceptions() {
+        Parser.parse(
+                bytes(
+                        "0061736d01000000011b056000006001640000600001630060000263006469600002630069030807000002020200000d0301"
+                            + "000107450505636174636800020a63617463685f7265663100030a63617463685f7265663200040e63617463685f616c6c5f"
+                            + "7265663100050e63617463685f616c6c5f726566320006090501030001000a5f0702000b0600d20008000b10000263001f40"
+                            + "0100000010010b000b0b100002031f400101000010010b000b1a0b100002041f400101000010010b000b1a0b10000264691f"
+                            + "4001030010010b000b1a0b0f0002691f4001030010010b000b1a0b003e046e616d65010f02000564756d6d7901057468726f"
+                            + "77031a05020100016c030100016c040100016c050100016c060100016c0404010001740b0401000165"));
+    }
+
+    private static byte[] bytes(String hex) {
+        byte[] bytes = new byte[hex.length() / 2];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        }
+        return bytes;
     }
 }

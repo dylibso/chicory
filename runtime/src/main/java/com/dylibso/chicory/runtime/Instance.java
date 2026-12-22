@@ -453,13 +453,17 @@ public class Instance {
         // Bottom types never match non-null values
         if (targetHeapType == ValType.TypeIdxCode.NONE.code()
                 || targetHeapType == ValType.TypeIdxCode.NOFUNC.code()
-                || targetHeapType == ValType.TypeIdxCode.NOEXTERN.code()) {
+                || targetHeapType == ValType.TypeIdxCode.NOEXTERN.code()
+                || targetHeapType == ValType.TypeIdxCode.NOEXN.code()) {
             return false;
         }
         // For abstract func/extern targets: the validator guarantees the operand
         // is in the correct hierarchy, so any non-null value matches.
         if (targetHeapType == ValType.TypeIdxCode.FUNC.code()
                 || targetHeapType == ValType.TypeIdxCode.EXTERN.code()) {
+            return true;
+        }
+        if (targetHeapType == ValType.TypeIdxCode.EXN.code()) {
             return true;
         }
         // Dispatch based on source hierarchy
